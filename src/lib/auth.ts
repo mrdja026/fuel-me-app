@@ -14,6 +14,10 @@ export class AuthStorage {
   static setToken(token: string): void {
     if (typeof window === "undefined") return;
     localStorage.setItem(AUTH_STORAGE_KEY, token);
+    // Also set as cookie for server-side access
+    document.cookie = `auth_token=${token}; path=/; max-age=${
+      7 * 24 * 60 * 60
+    }; SameSite=lax`;
   }
 
   static getToken(): string | null {
@@ -51,6 +55,11 @@ export class AuthStorage {
   static clearAll(): void {
     this.removeToken();
     this.removeUser();
+    // Also clear cookies
+    if (typeof window !== "undefined") {
+      document.cookie =
+        "auth_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+    }
   }
 }
 

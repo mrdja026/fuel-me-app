@@ -2,8 +2,11 @@
 
 import { useAuth } from "@/contexts/auth-context";
 import { Button } from "@/components/ui/button";
-import { LogOut, Home } from "lucide-react";
+import { LogOut, Home, Package, Users, Store } from "lucide-react";
 import Link from "next/link";
+import { PermissionGate } from "@/components/auth/permission-gate";
+import { RoleGate } from "@/components/auth/role-gate";
+import { PERMISSIONS, ROLES } from "@/lib/permissions";
 
 export function Navigation() {
   const { isAuthenticated, logout, user } = useAuth();
@@ -22,12 +25,41 @@ export function Navigation() {
             </Link>
 
             {isAuthenticated && (
-              <Link href="/home">
-                <Button variant="ghost" size="sm" className="gap-2">
-                  <Home className="h-4 w-4" />
-                  Home
-                </Button>
-              </Link>
+              <>
+                <Link href="/home">
+                  <Button variant="ghost" size="sm" className="gap-2">
+                    <Home className="h-4 w-4" />
+                    Home
+                  </Button>
+                </Link>
+
+                <PermissionGate permissions={PERMISSIONS.ORDERS_READ}>
+                  <Link href="/orders">
+                    <Button variant="ghost" size="sm" className="gap-2">
+                      <Package className="h-4 w-4" />
+                      Orders
+                    </Button>
+                  </Link>
+                </PermissionGate>
+
+                <PermissionGate permissions={PERMISSIONS.USERS_READ}>
+                  <Link href="/users">
+                    <Button variant="ghost" size="sm" className="gap-2">
+                      <Users className="h-4 w-4" />
+                      Users
+                    </Button>
+                  </Link>
+                </PermissionGate>
+
+                <RoleGate roles={ROLES.ADMINISTRATOR}>
+                  <Link href="/vendors">
+                    <Button variant="ghost" size="sm" className="gap-2">
+                      <Store className="h-4 w-4" />
+                      Vendors
+                    </Button>
+                  </Link>
+                </RoleGate>
+              </>
             )}
           </div>
 
@@ -35,8 +67,14 @@ export function Navigation() {
             {isAuthenticated ? (
               <div className="flex items-center space-x-2">
                 <span className="text-sm text-muted-foreground">
-                  Welcome, {user?.email}
+                  Welcome, {user?.email} ({user?.role?.name || "user"})
                 </span>
+
+                <Link href={`/users/${user?.id}`}>
+                  <Button variant="ghost" size="sm">
+                    My Profile
+                  </Button>
+                </Link>
                 <Button
                   variant="outline"
                   size="sm"
