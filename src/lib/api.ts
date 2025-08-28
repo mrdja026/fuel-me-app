@@ -1,10 +1,17 @@
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001/api";
 
+export interface Role {
+  id: number;
+  name: string;
+  permissions: string[];
+}
+
 export interface User {
   id: number;
   email: string;
   dateRegistered: string;
+  role?: Role;
 }
 
 export interface AuthResponse {

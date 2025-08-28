@@ -1,40 +1,83 @@
 "use client";
 
-import { useEffect } from "react";
+import { ReactNode, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/auth-context";
-import { Loader2 } from "lucide-react";
+import { Permission, RoleName } from "@/lib/permissions";
 
 interface ProtectedRouteProps {
-  children: React.ReactNode;
-  fallback?: React.ReactNode;
+  children: ReactNode;
+  requiredPermissions?: Permission[];
+  requiredRoles?: RoleName[];
+  fallback?: ReactNode;
 }
 
-export function ProtectedRoute({ children, fallback }: ProtectedRouteProps) {
-  const { isAuthenticated, isLoading } = useAuth();
+/**
+ * Component that protects routes based on authentication, permissions, and roles
+ * @param children - Content to render if user has access
+ * @param requiredPermissions - Permissions required to access this route
+ * @param requiredRoles - Roles required to access this route
+ * @param fallback - Content to show while checking auth (default: loading message)
+ */
+export function ProtectedRoute({
+  children,
+  requiredPermissions = [],
+  requiredRoles = [],
+  fallback = <div>Loading...</div>,
+}: ProtectedRouteProps) {
+  const { user, isAuthenticated, isLoading, hasPermission, isRole } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      router.push("/");
-    }
-  }, [isAuthenticated, isLoading, router]);
+    if (isLoading) return; // Wait for auth state to load
 
-  if (isLoading) {
-    return (
-      fallback || (
-        <div className="flex items-center justify-center min-h-screen">
-          <div className="flex flex-col items-center gap-2">
-            <Loader2 className="h-8 w-8 animate-spin" />
-            <p className="text-muted-foreground">Loading...</p>
-          </div>
-        </div>
-      )
-    );
+    if (!isAuthenticated || !user) {
+      router.push("/");
+      return;
+    }
+
+    // Check role requirements
+    if (
+      requiredRoles.length > 0 &&
+      !requiredRoles.some((role) => isRole(role))
+    ) {
+      router.push("/unauthorized");
+      return;
+    }
+
+    // Check permission requirements
+    if (
+      requiredPermissions.length > 0 &&
+      !requiredPermissions.some((permission) => hasPermission(permission))
+    ) {
+      router.push("/unauthorized");
+      return;
+    }
+  }, [
+    isAuthenticated,
+    user,
+    isLoading,
+    router,
+    requiredPermissions,
+    requiredRoles,
+    hasPermission,
+    isRole,
+  ]);
+
+  if (isLoading) return <>{fallback}</>;
+
+  if (!isAuthenticated || !user) return <>{fallback}</>;
+
+  // Additional permission/role checks
+  if (requiredRoles.length > 0 && !requiredRoles.some((role) => isRole(role))) {
+    return <>{fallback}</>;
   }
 
-  if (!isAuthenticated) {
-    return null;
+  if (
+    requiredPermissions.length > 0 &&
+    !requiredPermissions.some((permission) => hasPermission(permission))
+  ) {
+    return <>{fallback}</>;
   }
 
   return <>{children}</>;

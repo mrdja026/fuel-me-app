@@ -14,6 +14,7 @@ import {
   RegisterCredentials,
 } from "@/lib/api";
 import { AuthState, AuthStorage, isTokenExpired } from "@/lib/auth";
+import { Permission, RoleName } from "@/lib/permissions";
 
 interface AuthContextType extends AuthState {
   login: (credentials: LoginCredentials) => Promise<void>;
@@ -21,6 +22,8 @@ interface AuthContextType extends AuthState {
   logout: () => void;
   error: string | null;
   clearError: () => void;
+  hasPermission: (permission: Permission) => boolean;
+  isRole: (role: RoleName) => boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -172,12 +175,22 @@ export function AuthProvider({ children }: AuthProviderProps) {
     dispatch({ type: "CLEAR_ERROR" });
   };
 
+  const hasPermission = (permission: Permission): boolean => {
+    return state.user?.role?.permissions?.includes(permission) || false;
+  };
+
+  const isRole = (role: RoleName): boolean => {
+    return state.user?.role?.name === role;
+  };
+
   const value: AuthContextType = {
     ...state,
     login,
     register,
     logout,
     clearError,
+    hasPermission,
+    isRole,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
